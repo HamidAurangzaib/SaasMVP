@@ -1,0 +1,38 @@
+<svg width="960" height="420" viewBox="0 0 960 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="960" height="420" rx="32" fill="url(#bg)"/>
+  <rect x="48" y="72" width="864" height="276" rx="28" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFF"/>
+      <stop offset="1" stop-color="#EEF4FF"/>
+    </linearGradient>
+    <linearGradient id="area" x1="72" y1="130" x2="888" y2="320" gradientUnits="userSpaceOnUse">
+      <stop stop-color="rgba(248, 113, 113, 0.18)"/>
+      <stop offset="1" stop-color="rgba(248, 113, 113, 0.02)"/>
+    </linearGradient>
+    <linearGradient id="line" x1="72" y1="180" x2="888" y2="260" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F87171"/>
+      <stop offset="1" stop-color="#EF4444"/>
+    </linearGradient>
+    <filter id="cardShadow" x="40" y="64" width="880" height="300" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feGaussianBlur in="BackgroundImageFix" stdDeviation="14"/>
+      <feOffset dy="12"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.16"/>
+      </feComponentTransfer>
+      <feBlend mode="normal" in2="SourceGraphic" result="shape"/>
+    </filter>
+  </defs>
+  <g filter="url(#cardShadow)">
+    <path d="M72 312L138 240C160 216 214 176 256 184C298 192 324 248 360 252C396 256 428 206 464 204C500 202 532 246 572 246C612 246 640 222 676 206C712 190 744 198 780 216C816 234 846 260 876 264L876 336H72V312Z" fill="url(#area)"/>
+    <path d="M72 312L138 240C160 216 214 176 256 184C298 192 324 248 360 252C396 256 428 206 464 204C500 202 532 246 572 246C612 246 640 222 676 206C712 190 744 198 780 216C816 234 846 260 876 264" stroke="url(#line)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="780" cy="216" r="10" fill="#EF4444" stroke="#FFFFFF" stroke-width="4"/>
+    <rect x="760" y="136" width="136" height="64" rx="18" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="776" y="164" fill="#0F172A" font-family="Inter, sans-serif" font-size="18" font-weight="600">6,775.99</text>
+    <text x="776" y="186" fill="#475569" font-family="Inter, sans-serif" font-size="13">04 Nov ‘25 • 20:25 UTC-2</text>
+  </g>
+</svg>
+
+
+

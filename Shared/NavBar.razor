@@ -1,0 +1,81 @@
+@using SaasMVP.Services
+@inject ISessionService SessionService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<nav class="navbar">
+    <div class="navbar-container">
+        <a href="/" class="navbar-brand">
+            <span>⚡</span>
+            <span>Vesper</span>
+        </a>
+
+        @if (isAuthenticated)
+        {
+            <ul class="navbar-menu">
+                <li><a href="/dashboard" class="navbar-link">Dashboard</a></li>
+                <li><a href="/profile" class="navbar-link">Profile</a></li>
+            </ul>
+            <div class="navbar-actions">
+                <span class="text-sm text-secondary">@currentUser?.Name</span>
+                <ThemeToggle />
+                <button class="btn btn-outline btn-sm" @onclick="HandleLogout">Log Out</button>
+            </div>
+        }
+        else
+        {
+            <ul class="navbar-menu">
+                <li><a href="/#features" class="navbar-link">Features</a></li>
+                <li><a href="/#pricing" class="navbar-link">Pricing</a></li>
+                <li><a href="/#contact" class="navbar-link">Contact</a></li>
+            </ul>
+            <div class="navbar-actions">
+                <ThemeToggle />
+                <a href="/login" class="btn btn-ghost btn-sm">Log In</a>
+                <a href="/signup" class="btn btn-primary btn-sm">Get Started</a>
+            </div>
+        }
+    </div>
+</nav>
+
+@code {
+    private bool isAuthenticated = false;
+    private SaasMVP.Models.User? currentUser;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CheckAuthState();
+        SessionService.OnAuthStateChanged += OnAuthStateChanged;
+    }
+
+    private async Task CheckAuthState()
+    {
+        currentUser = await SessionService.GetCurrentUserAsync();
+        isAuthenticated = currentUser != null;
+        StateHasChanged();
+    }
+
+    private void OnAuthStateChanged()
+    {
+        InvokeAsync(async () =>
+        {
+            await CheckAuthState();
+        });
+    }
+
+    private async Task HandleLogout()
+    {
+        var token = await SessionService.GetSessionTokenAsync();
+        if (!string.IsNullOrEmpty(token))
+        {
+            await SessionService.ClearSessionAsync();
+        }
+        Navigation.NavigateTo("/", true);
+    }
+
+    public void Dispose()
+    {
+        SessionService.OnAuthStateChanged -= OnAuthStateChanged;
+    }
+}
+

@@ -1,0 +1,34 @@
+<svg width="600" height="400" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="600" height="400" fill="#f0f9ff"/>
+  
+  <!-- Desktop Device -->
+  <rect x="50" y="50" width="400" height="250" rx="8" fill="#1e293b" stroke="#334155" stroke-width="3"/>
+  <rect x="60" y="60" width="380" height="210" fill="white"/>
+  
+  <!-- Desktop Screen Content -->
+  <rect x="70" y="70" width="360" height="30" fill="#dbeafe"/>
+  <rect x="80" y="110" width="160" height="80" rx="4" fill="#e0f2fe"/>
+  <rect x="250" y="110" width="160" height="80" rx="4" fill="#d1fae5"/>
+  <rect x="80" y="200" width="330" height="60" rx="4" fill="#fee2e2"/>
+  
+  <!-- Desktop Stand -->
+  <rect x="200" y="300" width="100" height="10" rx="2" fill="#334155"/>
+  <rect x="150" y="310" width="200" height="5" rx="2" fill="#475569"/>
+  
+  <!-- Mobile Device -->
+  <rect x="420" y="150" width="140" height="240" rx="12" fill="#1e293b" stroke="#334155" stroke-width="3"/>
+  <rect x="430" y="170" width="120" height="200" fill="white"/>
+  
+  <!-- Mobile Screen Content -->
+  <rect x="440" y="180" width="100" height="20" fill="#dbeafe"/>
+  <rect x="440" y="210" width="100" height="60" rx="4" fill="#e0f2fe"/>
+  <rect x="440" y="280" width="100" height="60" rx="4" fill="#d1fae5"/>
+  
+  <!-- Mobile Home Button -->
+  <circle cx="490" cy="360" r="8" fill="#334155"/>
+  
+  <!-- Decorative Elements -->
+  <text x="50" y="30" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#1e40af">Multi-Device Access</text>
+</svg>
+

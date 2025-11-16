@@ -1,0 +1,70 @@
+@using SaasMVP.Models
+
+<div class="asset-card" @onclick="HandleClick">
+    @{
+        var badgeInfo = GetCoinBadgeInfo();
+    }
+    <div class="asset-thumbnail thumb-@badgeInfo.CssClass">
+        @if (!string.IsNullOrEmpty(Asset.ThumbnailUrl))
+        {
+            <img src="@Asset.ThumbnailUrl" alt="@Asset.Name" />
+        }
+        else
+        {
+            <div class="asset-placeholder">
+                <div class="coin-badge @badgeInfo.CssClass">@badgeInfo.Symbol</div>
+            </div>
+        }
+    </div>
+    <div class="asset-info">
+        <h3 class="asset-name">@Asset.Name</h3>
+        @if (!string.IsNullOrEmpty(Asset.Description))
+        {
+            <p class="asset-description">@Asset.Description</p>
+        }
+        <div class="asset-meta">
+            <span class="asset-date">Updated @Asset.UpdatedAt.ToString("MMM dd, yyyy")</span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public Asset Asset { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<Asset> OnClick { get; set; }
+
+    private async Task HandleClick()
+    {
+        await OnClick.InvokeAsync(Asset);
+    }
+
+    private (string Symbol, string CssClass) GetCoinBadgeInfo()
+    {
+        var name = Asset.Name.ToLower();
+        
+        if (name.Contains("bitcoin") || name.Contains("btc"))
+            return ("₿", "btc");
+        if (name.Contains("ethereum") || name.Contains("eth"))
+            return ("Ξ", "eth");
+        if (name.Contains("nasdaq"))
+            return ("100", "ndx");
+        if (name.Contains("s&p") || name.Contains("sp500"))
+            return ("500", "spx");
+        if (name.Contains("dow"))
+            return ("DJI", "dji");
+        if (name.Contains("nikkei") || name.Contains("japan"))
+            return ("225", "default");
+        if (name.Contains("ftse"))
+            return ("FT", "default");
+        if (name.Contains("dax"))
+            return ("DAX", "default");
+        if (name.Contains("cac"))
+            return ("40", "default");
+        
+        // Default icon
+        return ("📊", "default");
+    }
+}
+

@@ -1,0 +1,10 @@
+This directory contains placeholder images for the SaaS MVP.
+
+For production, replace these with actual images:
+- dashboard-preview.png: Screenshot of the dashboard
+- devices-mockup.png: Mobile and desktop device mockup
+- chart-placeholder.png: Sample chart visualization
+- sp500.png: S&P 500 thumbnail
+- nasdaq.png: Nasdaq thumbnail
+- dow.png: Dow Jones thumbnail
+

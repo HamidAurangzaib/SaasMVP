@@ -1,0 +1,219 @@
+@page "/profile"
+@using Microsoft.AspNetCore.Authorization
+@using SaasMVP.Models
+@using SaasMVP.Models.DTOs
+@using SaasMVP.Services
+@using SaasMVP.Shared
+@attribute [Authorize]
+@inject ISessionService SessionService
+@inject IAuthenticationService AuthService
+@inject NavigationManager Navigation
+
+<PageTitle>Profile - Vesper</PageTitle>
+
+@if (currentUser == null)
+{
+    <LoadingSpinner IsLoading="true" Message="Loading profile..." />
+}
+else
+{
+    <div class="profile-page">
+        <div class="profile-container">
+            <div class="profile-header">
+                <h1>Account Settings</h1>
+                <p>Manage your account information and subscription</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <Alert Message="@successMessage" Type="Alert.AlertType.Success" />
+            }
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <Alert Message="@errorMessage" Type="Alert.AlertType.Error" />
+            }
+
+            <!-- Profile Information -->
+            <div class="profile-section">
+                <h2>Profile Information</h2>
+                <EditForm Model="@updateProfileDto" OnValidSubmit="HandleUpdateProfile">
+                    <DataAnnotationsValidator />
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Full Name</label>
+                            <InputText id="name" class="form-control" @bind-Value="updateProfileDto.Name" />
+                            <ValidationMessage For="@(() => updateProfileDto.Name)" />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <InputText id="email" type="email" class="form-control" @bind-Value="updateProfileDto.Email" />
+                            <ValidationMessage For="@(() => updateProfileDto.Email)" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="organization">Organization</label>
+                        <InputText id="organization" class="form-control" @bind-Value="updateProfileDto.Organization" />
+                        <ValidationMessage For="@(() => updateProfileDto.Organization)" />
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" disabled="@isLoading">
+                            @if (isLoading)
+                            {
+                                <span>Saving...</span>
+                            }
+                            else
+                            {
+                                <span>Save Changes</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+
+            <!-- Subscription Information -->
+            <div class="profile-section">
+                <h2>Subscription</h2>
+                <div class="subscription-info">
+                    <div class="subscription-card">
+                        <div class="subscription-header">
+                            <h3>@currentUser.PlanName Plan</h3>
+                            <span class="subscription-badge">Active</span>
+                        </div>
+                        <div class="subscription-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Member Since</span>
+                                <span class="detail-value">@currentUser.CreatedAt.ToString("MMMM dd, yyyy")</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Email Status</span>
+                                <span class="detail-value">
+                                    @if (currentUser.EmailConfirmed)
+                                    {
+                                        <span class="status-confirmed">✓ Confirmed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-pending">Pending Confirmation</span>
+                                    }
+                                </span>
+                            </div>
+                        </div>
+                        <div class="subscription-actions">
+                            <button class="btn btn-outline" disabled>Change Plan</button>
+                            <button class="btn btn-text" disabled>Cancel Subscription</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Actions -->
+            <div class="profile-section">
+                <h2>Account Actions</h2>
+                <div class="account-actions">
+                    <button class="btn btn-outline" @onclick="NavigateToPasswordReset">
+                        Change Password
+                    </button>
+                    <button class="btn btn-outline" @onclick="HandleLogout">
+                        Log Out
+                    </button>
+                </div>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="profile-section danger-zone">
+                <h2>Danger Zone</h2>
+                <div class="danger-content">
+                    <div class="danger-info">
+                        <h4>Delete Account</h4>
+                        <p>Once you delete your account, there is no going back. Please be certain.</p>
+                    </div>
+                    <button class="btn btn-danger" disabled>Delete Account</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<LoadingSpinner IsLoading="@isLoading" />
+
+@code {
+    private User? currentUser;
+    private UpdateProfileDto updateProfileDto = new();
+    private bool isLoading = false;
+    private string successMessage = string.Empty;
+    private string errorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentUser = await SessionService.GetCurrentUserAsync();
+        
+        if (currentUser == null)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        // Initialize form with current user data
+        updateProfileDto = new UpdateProfileDto
+        {
+            Name = currentUser.Name,
+            Email = currentUser.Email,
+            Organization = currentUser.Organization
+        };
+    }
+
+    private async Task HandleUpdateProfile()
+    {
+        isLoading = true;
+        successMessage = string.Empty;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var result = await AuthService.UpdateProfileAsync(currentUser!.Id, updateProfileDto);
+            
+            if (result.Success)
+            {
+                successMessage = result.Message;
+                
+                // Refresh current user data
+                currentUser = await AuthService.GetUserByIdAsync(currentUser.Id);
+                StateHasChanged();
+            }
+            else
+            {
+                errorMessage = result.Message;
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Update failed: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void NavigateToPasswordReset()
+    {
+        Navigation.NavigateTo("/reset-password");
+    }
+
+    private async Task HandleLogout()
+    {
+        var token = await SessionService.GetSessionTokenAsync();
+        if (!string.IsNullOrEmpty(token))
+        {
+            await AuthService.LogoutAsync(token);
+            await SessionService.ClearSessionAsync();
+        }
+        Navigation.NavigateTo("/", true);
+    }
+}
+

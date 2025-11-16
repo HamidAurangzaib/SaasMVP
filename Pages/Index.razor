@@ -1,0 +1,134 @@
+﻿@page "/"
+@using SaasMVP.Services
+@inject ISessionService SessionService
+@inject NavigationManager Navigation
+
+<PageTitle>Vesper - Perfectly Plan and Execute Every Commodity Purchase</PageTitle>
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="hero-layout">
+            <div class="hero-copy">
+                <h1 class="hero-title">Perfectly plan and execute every commodity purchase</h1>
+                <p class="hero-subtitle">
+                    How procurement teams secure the optimal deals in volatile markets.
+                    Vesper helps you buy at the right time and price, justify purchase decisions, and track results.
+                </p>
+                <div class="hero-cta">
+                    <a href="/signup" class="btn btn-primary btn-lg">Start your trial →</a>
+                    <div class="flex gap-4 text-sm text-secondary">
+                        <span>💳 No credit card required</span>
+                        <span>⚡ Free trial</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-visual glass-card">
+                <img src="/images/dashboard-preview.svg" alt="Dashboard Preview" style="width: 100%; height: auto;" />
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Trust Section -->
+<section class="trust-section">
+    <div class="container">
+        <h3 class="trust-title">Trusted by modern FMCG</h3>
+        <button class="btn btn-outline">Manage consent</button>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="features-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">OUR SOLUTION</span>
+            <h2 class="section-title">Four core workflows that transform your purchasing</h2>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3 class="feature-title">Know when to buy</h3>
+                <p class="feature-description">AI-powered market analysis helps you identify optimal purchase timing based on historical trends and forecasts.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">✓</div>
+                <h3 class="feature-title">Verify any price instantly</h3>
+                <p class="feature-description">Real-time price validation against market benchmarks ensures you never overpay for commodities.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3 class="feature-title">Justify your purchase decisions</h3>
+                <p class="feature-description">Generate comprehensive reports that demonstrate the value and rationale behind every procurement decision.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📉</div>
+                <h3 class="feature-title">Track performance</h3>
+                <p class="feature-description">Monitor savings, analyze trends, and measure the impact of your procurement strategies over time.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Insights Section -->
+<section class="insights-section">
+    <div class="container">
+        <div class="insights-content">
+            <div class="insights-text">
+                <h2>Give your human intuition an upgrade</h2>
+                <p>Combine your expertise with data-driven insights to make better purchasing decisions.</p>
+            </div>
+            <div class="insights-list">
+                <div class="insight-item">
+                    <span class="insight-icon">🎯</span>
+                    <span class="insight-label">AI Forecast</span>
+                    <span class="insight-status status-stable">Stable</span>
+                </div>
+                <div class="insight-item">
+                    <span class="insight-icon">📊</span>
+                    <span class="insight-label">Expert analyst outlook</span>
+                    <span class="insight-status status-favorable">Favorable</span>
+                </div>
+                <div class="insight-item">
+                    <span class="insight-icon">💹</span>
+                    <span class="insight-label">Supply & demand</span>
+                    <span class="insight-status status-usual">Usual</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Pricing Teaser Section -->
+<section id="pricing" class="pricing-teaser-section">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Choose the plan that fits your needs</h2>
+            <p class="section-subtitle">Start with a free trial. No credit card required.</p>
+        </div>
+        <div class="pricing-cta">
+            <a href="/signup" class="btn btn-primary btn-lg">View All Plans →</a>
+        </div>
+    </div>
+</section>
+
+<!-- Contact Section -->
+<section id="contact" class="contact-section">
+    <div class="container">
+        <h2>Ready to transform your procurement?</h2>
+        <p>Join hundreds of companies already using Vesper to optimize their commodity purchases.</p>
+        <a href="/signup" class="btn btn-primary btn-lg">Get Started Today</a>
+    </div>
+</section>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // Redirect to dashboard if already authenticated
+        var user = await SessionService.GetCurrentUserAsync();
+        if (user != null)
+        {
+            Navigation.NavigateTo("/dashboard");
+        }
+    }
+}

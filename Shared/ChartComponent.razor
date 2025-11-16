@@ -1,0 +1,111 @@
+@using Microsoft.JSInterop
+@using System.Text.Json
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
+
+<div style="position: relative; height: @Height; width: 100%;">
+    <canvas id="@CanvasId"></canvas>
+</div>
+
+@code {
+    [Parameter] public string CanvasId { get; set; } = $"chart_{Guid.NewGuid():N}";
+    [Parameter] public string ChartType { get; set; } = "line";
+    [Parameter] public ChartData? Data { get; set; }
+    [Parameter] public ChartOptions? Options { get; set; }
+    [Parameter] public string Height { get; set; } = "400px";
+
+    private bool _chartCreated = false;
+    private bool _isRendered = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _isRendered = true;
+            if (Data != null)
+            {
+                // Small delay to ensure DOM is fully ready
+                await Task.Delay(50);
+                await CreateChart();
+            }
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_isRendered && _chartCreated && Data != null)
+        {
+            await UpdateChart();
+        }
+        else if (_isRendered && !_chartCreated && Data != null)
+        {
+            await CreateChart();
+        }
+    }
+
+    private async Task CreateChart()
+    {
+        if (_chartCreated || Data == null) return;
+
+        try
+        {
+            var jsonOptions = new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+            };
+
+            var dataJson = JsonSerializer.Serialize(Data, jsonOptions);
+            var optionsJson = JsonSerializer.Serialize(Options ?? new ChartOptions(), jsonOptions);
+            
+            Console.WriteLine($"Creating chart {CanvasId} with type {ChartType}");
+            await JSRuntime.InvokeVoidAsync("chartJsInterop.createChart", CanvasId, ChartType, dataJson, optionsJson);
+            _chartCreated = true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error creating chart {CanvasId}: {ex.Message}");
+            Console.WriteLine($"Stack trace: {ex.StackTrace}");
+        }
+    }
+
+    private async Task UpdateChart()
+    {
+        if (!_chartCreated || Data == null) return;
+
+        try
+        {
+            var jsonOptions = new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+            };
+
+            var dataJson = JsonSerializer.Serialize(Data, jsonOptions);
+            var optionsJson = JsonSerializer.Serialize(Options ?? new ChartOptions(), jsonOptions);
+            
+            Console.WriteLine($"Updating chart {CanvasId}");
+            await JSRuntime.InvokeVoidAsync("chartJsInterop.updateChart", CanvasId, dataJson, optionsJson);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error updating chart {CanvasId}: {ex.Message}");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_chartCreated)
+        {
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("chartJsInterop.destroyChart", CanvasId);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error disposing chart {CanvasId}: {ex.Message}");
+            }
+        }
+    }
+}
+

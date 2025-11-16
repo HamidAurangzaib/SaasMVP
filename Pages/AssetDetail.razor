@@ -1,0 +1,422 @@
+@page "/asset/{AssetId:int}"
+@using Microsoft.AspNetCore.Authorization
+@using SaasMVP.Models
+@using SaasMVP.Services
+@using SaasMVP.Shared
+@using Microsoft.AspNetCore.WebUtilities
+@attribute [Authorize]
+@inject ISessionService SessionService
+@inject IAssetService AssetService
+@inject ICoinDataService CoinDataService
+@inject NavigationManager Navigation
+
+<PageTitle>@(asset?.Name ?? "Asset") - Vesper</PageTitle>
+
+@if (currentUser == null || asset == null)
+{
+    <LoadingSpinner IsLoading="true" Message="Loading asset..." />
+}
+else
+{
+    <div class="asset-detail-page">
+        <!-- Header -->
+        <div class="asset-detail-header">
+            <button class="btn btn-text" @onclick="GoBack">← Back to Dashboard</button>
+            <div class="asset-title-section">
+                <div class="asset-icon-large">
+                    @if (asset.Name.Contains("Nasdaq"))
+                    {
+                        <span class="index-badge nasdaq">100</span>
+                    }
+                    else if (asset.Name.Contains("S&P"))
+                    {
+                        <span class="index-badge sp500">500</span>
+                    }
+                    else if (asset.Name.Contains("Dow"))
+                    {
+                        <span class="index-badge dow">DJI</span>
+                    }
+                    else
+                    {
+                        <span class="index-badge">📊</span>
+                    }
+                </div>
+                <div class="asset-title-info">
+                    <h1>@asset.Name</h1>
+                    @if (!string.IsNullOrEmpty(asset.Description))
+                    {
+                        <p class="asset-description">@asset.Description</p>
+                    }
+                </div>
+            </div>
+            <div class="asset-actions">
+                <button class="btn btn-outline">See on Spectrum</button>
+            </div>
+        </div>
+
+        <!-- Price Info -->
+        <div class="price-section">
+            <div class="current-price">
+                <span class="price-label">@GetIndexSymbol(asset.Name)</span>
+                <span class="price-value">@GetMockPrice(asset.Name)</span>
+                <span class="price-change @GetPriceChangeClass()">@GetMockChange()</span>
+            </div>
+            <div class="price-meta">
+                <span>As of today at 22:10 GMT-7</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="detail-tabs">
+            <button class="tab-button @(activeTab == "Overview" ? "active" : "")" @onclick='() => SetActiveTab("Overview")'>Overview</button>
+            <button class="tab-button @(activeTab == "News" ? "active" : "")" @onclick='() => SetActiveTab("News")'>News</button>
+            <button class="tab-button @(activeTab == "Ideas" ? "active" : "")" @onclick='() => SetActiveTab("Ideas")'>Ideas</button>
+            <button class="tab-button @(activeTab == "Minds" ? "active" : "")" @onclick='() => SetActiveTab("Minds")'>Minds</button>
+            <button class="tab-button @(activeTab == "Technicals" ? "active" : "")" @onclick='() => SetActiveTab("Technicals")'>Technicals</button>
+            <button class="tab-button @(activeTab == "Seasonals" ? "active" : "")" @onclick='() => SetActiveTab("Seasonals")'>Seasonals</button>
+            <button class="tab-button @(activeTab == "Components" ? "active" : "")" @onclick='() => SetActiveTab("Components")'>Components</button>
+            <button class="tab-button @(activeTab == "Options" ? "active" : "")" @onclick='() => SetActiveTab("Options")'>Options</button>
+        </div>
+
+        <!-- Tab Content -->
+        @if (activeTab == "Overview")
+        {
+            <!-- Chart Section -->
+            <div class="chart-section">
+                <div class="chart-header">
+                    <h2>Charts</h2>
+                    <div class="chart-controls">
+                        <button class="chart-btn @(chartType == "line" ? "active" : "")" @onclick='() => SetChartType("line")' title="Line Chart">📊</button>
+                        <button class="chart-btn @(chartType == "bar" ? "active" : "")" @onclick='() => SetChartType("bar")' title="Bar Chart">📈</button>
+                        <button class="chart-btn" @onclick="PrintChart" title="Print Chart">🖨️</button>
+                        <button class="chart-btn @(isFullChart ? "active" : "")" @onclick="ToggleFullChart" title="Full Chart Mode">📊 Full chart</button>
+                    </div>
+                </div>
+                <div class="chart-container @(isFullChart ? "chart-fullscreen" : "")">
+                    <div class="chart-wrapper" style="height: @(isFullChart ? "600px" : "400px"); padding: 20px; background: var(--bg-secondary); border-radius: var(--radius-md);">
+                        <ChartComponent CanvasId="assetChart" ChartType="@chartType" Data="@chartData" Options="@chartOptions" Height="@(isFullChart ? "600px" : "400px")" />
+                    </div>
+                </div>
+                <div class="chart-timeframes">
+                    @foreach (var timeframe in timeframes)
+                    {
+                        <button class="timeframe-btn @(selectedTimeframe == timeframe ? "active" : "")" @onclick="() => ChangeTimeframe(timeframe)">@timeframe</button>
+                    }
+                </div>
+            </div>
+
+            <!-- Asset Metadata -->
+            <div class="asset-metadata">
+                <div class="metadata-card">
+                    <h3>Asset Information</h3>
+                    <div class="metadata-grid">
+                        <div class="metadata-item">
+                            <span class="metadata-label">Asset ID</span>
+                            <span class="metadata-value">@asset.Id</span>
+                        </div>
+                        <div class="metadata-item">
+                            <span class="metadata-label">Created</span>
+                            <span class="metadata-value">@asset.CreatedAt.ToString("MMM dd, yyyy")</span>
+                        </div>
+                        <div class="metadata-item">
+                            <span class="metadata-label">Last Updated</span>
+                            <span class="metadata-value">@asset.UpdatedAt.ToString("MMM dd, yyyy HH:mm")</span>
+                        </div>
+                        <div class="metadata-item">
+                            <span class="metadata-label">Type</span>
+                            <span class="metadata-value">Market Index</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (activeTab == "News")
+        {
+            <div class="tab-content">
+                <div class="empty-state-tab">
+                    <span class="empty-icon-large">📰</span>
+                    <h3>Latest News</h3>
+                    <p>News feed integration coming soon. Stay tuned for real-time market updates and analysis.</p>
+                </div>
+            </div>
+        }
+        else if (activeTab == "Ideas")
+        {
+            <div class="tab-content">
+                <div class="empty-state-tab">
+                    <span class="empty-icon-large">💡</span>
+                    <h3>Trading Ideas</h3>
+                    <p>Expert trading ideas and strategies will be available here soon.</p>
+                </div>
+            </div>
+        }
+        else if (activeTab == "Minds")
+        {
+            <div class="tab-content">
+                <div class="empty-state-tab">
+                    <span class="empty-icon-large">🧠</span>
+                    <h3>Market Minds</h3>
+                    <p>Community insights and market sentiment analysis coming soon.</p>
+                </div>
+            </div>
+        }
+        else if (activeTab == "Technicals")
+        {
+            <div class="tab-content">
+                <div class="empty-state-tab">
+                    <span class="empty-icon-large">📈</span>
+                    <h3>Technical Analysis</h3>
+                    <p>Advanced technical indicators and analysis tools will be available here.</p>
+                </div>
+            </div>
+        }
+        else if (activeTab == "Seasonals")
+        {
+            <div class="tab-content">
+                <div class="empty-state-tab">
+                    <span class="empty-icon-large">🗓️</span>
+                    <h3>Seasonal Patterns</h3>
+                    <p>Historical seasonal patterns and trends analysis coming soon.</p>
+                </div>
+            </div>
+        }
+        else if (activeTab == "Components")
+        {
+            <div class="tab-content">
+                <div class="empty-state-tab">
+                    <span class="empty-icon-large">🔧</span>
+                    <h3>Index Components</h3>
+                    <p>Detailed breakdown of index components and weightings will be shown here.</p>
+                </div>
+            </div>
+        }
+        else if (activeTab == "Options")
+        {
+            <div class="tab-content">
+                <div class="empty-state-tab">
+                    <span class="empty-icon-large">⚙️</span>
+                    <h3>Options Data</h3>
+                    <p>Options chain and derivatives data coming soon.</p>
+                </div>
+            </div>
+        }
+
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int AssetId { get; set; }
+
+    private User? currentUser;
+    private Asset? asset;
+    private string? symbolFromQuery;
+    private string? nameFromQuery;
+    private string selectedTimeframe = "1 month";
+    private string chartType = "line";
+    private string activeTab = "Overview";
+    private bool isFullChart = false;
+    private ChartData? chartData;
+    private ChartOptions? chartOptions;
+    private readonly List<string> timeframes = new() { "1 day", "5 days", "1 month", "6 months", "Year to date", "1 year", "5 years", "All time" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentUser = await SessionService.GetCurrentUserAsync();
+        
+        if (currentUser == null)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        // Parse query parameters
+        var uri = new Uri(Navigation.Uri);
+        var queryParams = QueryHelpers.ParseQuery(uri.Query);
+        
+        if (queryParams.TryGetValue("symbol", out var symbol))
+        {
+            symbolFromQuery = symbol.ToString();
+        }
+        
+        if (queryParams.TryGetValue("name", out var name))
+        {
+            nameFromQuery = name.ToString();
+        }
+
+        // Try to load asset from database
+        if (AssetId > 0)
+        {
+            asset = await AssetService.GetAssetByIdAsync(AssetId, currentUser.Id);
+        }
+        
+        // If no asset found but we have query params, create a virtual asset
+        if (asset == null && !string.IsNullOrEmpty(symbolFromQuery))
+        {
+            asset = new Asset
+            {
+                Id = AssetId,
+                Name = nameFromQuery ?? symbolFromQuery,
+                Description = $"Market index tracking {nameFromQuery ?? symbolFromQuery}",
+                UserId = currentUser.Id,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now
+            };
+        }
+        
+        if (asset == null)
+        {
+            Navigation.NavigateTo("/dashboard");
+            return;
+        }
+
+        InitializeChart();
+    }
+
+    private void InitializeChart()
+    {
+        // Setup chart options
+        chartOptions = new ChartOptions
+        {
+            Responsive = true,
+            MaintainAspectRatio = false,
+            Plugins = new ChartPlugins
+            {
+                Legend = new ChartLegend { Display = true, Position = "top" },
+                Tooltip = new ChartTooltip { Enabled = true, Mode = "index" }
+            },
+            Scales = new ChartScales
+            {
+                Y = new ChartAxis
+                {
+                    Display = true,
+                    Grid = new ChartAxisGrid { Color = "rgba(0, 0, 0, 0.05)" },
+                    Ticks = new ChartAxisTicks { Display = true }
+                },
+                X = new ChartAxis
+                {
+                    Display = true,
+                    Grid = new ChartAxisGrid { Display = false },
+                    Ticks = new ChartAxisTicks { Display = true }
+                }
+            },
+            Interaction = new ChartInteraction { Mode = "nearest", Intersect = "false" }
+        };
+
+        LoadChart();
+    }
+
+    private void LoadChart()
+    {
+        var symbol = GetAssetSymbol();
+        var days = GetDaysFromTimeframe(selectedTimeframe);
+        
+        chartData = CoinDataService.GetCoinPriceChartData(symbol, days);
+        
+        // Force re-render of chart
+        StateHasChanged();
+    }
+
+    private async Task ChangeTimeframe(string timeframe)
+    {
+        selectedTimeframe = timeframe;
+        LoadChart();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void SetChartType(string type)
+    {
+        chartType = type;
+        StateHasChanged();
+    }
+
+    private string GetAssetSymbol()
+    {
+        // Use query parameter symbol if available
+        if (!string.IsNullOrEmpty(symbolFromQuery))
+        {
+            return symbolFromQuery;
+        }
+        
+        if (asset == null) return "BTC";
+        
+        if (asset.Name.Contains("Nasdaq", StringComparison.OrdinalIgnoreCase)) return "NDX";
+        if (asset.Name.Contains("S&P", StringComparison.OrdinalIgnoreCase)) return "SPX";
+        if (asset.Name.Contains("Dow", StringComparison.OrdinalIgnoreCase)) return "DJI";
+        if (asset.Name.Contains("Japan", StringComparison.OrdinalIgnoreCase) || asset.Name.Contains("Nikkei", StringComparison.OrdinalIgnoreCase)) return "NI225";
+        if (asset.Name.Contains("SSE", StringComparison.OrdinalIgnoreCase) || asset.Name.Contains("Shanghai", StringComparison.OrdinalIgnoreCase)) return "000001";
+        if (asset.Name.Contains("FTSE", StringComparison.OrdinalIgnoreCase)) return "UKX";
+        if (asset.Name.Contains("DAX", StringComparison.OrdinalIgnoreCase)) return "DAX";
+        if (asset.Name.Contains("CAC", StringComparison.OrdinalIgnoreCase)) return "PX1";
+        
+        // Default to BTC for crypto
+        return "BTC";
+    }
+
+    private int GetDaysFromTimeframe(string timeframe)
+    {
+        return timeframe switch
+        {
+            "1 day" => 1,
+            "5 days" => 5,
+            "1 month" => 30,
+            "6 months" => 180,
+            "Year to date" => DateTime.Now.DayOfYear,
+            "1 year" => 365,
+            "5 years" => 1825,
+            "All time" => 365 * 5,
+            _ => 30
+        };
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/dashboard");
+    }
+
+    private string GetIndexSymbol(string name)
+    {
+        if (name.Contains("Nasdaq")) return "NDX • Nasdaq Stock Market";
+        if (name.Contains("S&P")) return "SPX • S&P Dow Jones Indices";
+        if (name.Contains("Dow")) return "DJI • Dow Jones";
+        return "INDEX";
+    }
+
+    private string GetMockPrice(string name)
+    {
+        if (name.Contains("Nasdaq")) return "25,474.41";
+        if (name.Contains("S&P")) return "5,773.22";
+        if (name.Contains("Dow")) return "42,141.54";
+        return "1,000.00";
+    }
+
+    private string GetMockChange()
+    {
+        return "-498.53 -1.92%";
+    }
+
+    private string GetPriceChangeClass()
+    {
+        return "negative";
+    }
+
+    private void SetActiveTab(string tab)
+    {
+        activeTab = tab;
+        StateHasChanged();
+    }
+
+    private void ToggleFullChart()
+    {
+        isFullChart = !isFullChart;
+        StateHasChanged();
+    }
+
+    private void PrintChart()
+    {
+        // In a real implementation, this would trigger a print dialog
+        // For now, we'll just show a message
+        Console.WriteLine("Print chart functionality - coming soon");
+    }
+}
+

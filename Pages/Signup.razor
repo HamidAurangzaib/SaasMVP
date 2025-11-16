@@ -1,0 +1,272 @@
+@page "/signup"
+@using SaasMVP.Models.DTOs
+@using SaasMVP.Services
+@using SaasMVP.Shared
+@inject IAuthenticationService AuthService
+@inject ISessionService SessionService
+@inject NavigationManager Navigation
+
+<PageTitle>Sign Up - Vesper</PageTitle>
+
+<div class="min-h-screen bg-secondary py-16 px-4">
+    <div class="container max-w-5xl">
+        <div class="text-center mb-12">
+            <a href="/" class="inline-flex items-center gap-2 mb-6 justify-center">
+                <span class="text-2xl">⚡</span>
+                <span class="text-xl font-bold text-primary">Vesper</span>
+            </a>
+            <h1 class="text-4xl font-bold text-primary mb-2">Create your workspace</h1>
+            <p class="text-secondary text-lg">Choose a plan that fits your team, then follow the guided setup.</p>
+        </div>
+
+        <!-- Step Indicator -->
+        <div class="step-progress">
+            <div class="step-progress__item @(currentStep == 1 ? "is-active" : "") @(currentStep > 1 ? " is-complete" : "")">
+                <span class="step-progress__number">@((currentStep > 1) ? "✓" : "1")</span>
+                <span class="step-progress__label">Choose Plan</span>
+            </div>
+            <div class="step-progress__item @(currentStep == 2 ? "is-active" : "") @(currentStep > 2 ? " is-complete" : "")">
+                <span class="step-progress__number">@((currentStep > 2) ? "✓" : "2")</span>
+                <span class="step-progress__label">Account Info</span>
+            </div>
+            <div class="step-progress__item @(currentStep == 3 ? "is-active" : "")">
+                <span class="step-progress__number">3</span>
+                <span class="step-progress__label">Billing</span>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="mb-6">
+                <Alert Message="@errorMessage" Type="Alert.AlertType.Error" />
+            </div>
+        }
+
+        <!-- Step 1: Plan Selection -->
+        @if (currentStep == 1)
+        {
+            <div class="pricing-grid">
+                <PricingCard
+                    PlanName="Essential"
+                    Price="29"
+                    Features="@(new List<string> { "Basic features", "Up to 5 users", "10 GB storage", "Email support", "Basic analytics" })"
+                    IsSelected="@(registrationDto.PlanName == "Essential")"
+                    OnSelect="@((plan) => SelectPlan(plan))"
+                    TrialDays="30" />
+
+                <PricingCard
+                    PlanName="Plus"
+                    Price="79"
+                    Features="@(new List<string> { "All Essential features", "Up to 15 users", "50 GB storage", "Priority support", "Advanced analytics", "Custom integrations" })"
+                    IsPopular="true"
+                    IsSelected="@(registrationDto.PlanName == "Plus")"
+                    OnSelect="@((plan) => SelectPlan(plan))"
+                    TrialDays="30" />
+
+                <PricingCard
+                    PlanName="Premium"
+                    Price="149"
+                    Features="@(new List<string> { "All Plus features", "Up to 50 users", "200 GB storage", "24/7 phone support", "API access", "White-label options" })"
+                    IsSelected="@(registrationDto.PlanName == "Premium")"
+                    OnSelect="@((plan) => SelectPlan(plan))"
+                    TrialDays="30" />
+            </div>
+            <div class="flex justify-center mt-2">
+                <button class="btn btn-primary btn-lg" @onclick="NextStep" disabled="@string.IsNullOrEmpty(registrationDto.PlanName)">
+                    Continue →
+                </button>
+            </div>
+        }
+
+        <!-- Step 2: Account Information -->
+        @if (currentStep == 2)
+        {
+            <div class="card max-w-2xl mx-auto">
+                <EditForm Model="@registrationDto" OnValidSubmit="NextStep">
+                    <DataAnnotationsValidator />
+
+                    <div class="form-group">
+                        <label class="label">Full Name</label>
+                        <InputText id="name" class="input input-lg" @bind-Value="registrationDto.Name" placeholder="John Doe" />
+                        <ValidationMessage For="@(() => registrationDto.Name)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="label">Company Name</label>
+                        <InputText id="organization" class="input input-lg" @bind-Value="registrationDto.Organization" placeholder="Acme Corp" />
+                        <ValidationMessage For="@(() => registrationDto.Organization)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="label">Work Email</label>
+                        <InputText id="email" type="email" class="input input-lg" @bind-Value="registrationDto.Email" placeholder="john@company.com" />
+                        <ValidationMessage For="@(() => registrationDto.Email)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="label">Password</label>
+                        <InputText id="password" type="password" class="input input-lg" @bind-Value="registrationDto.Password" placeholder="Min. 8 characters" />
+                        <ValidationMessage For="@(() => registrationDto.Password)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="label">Confirm Password</label>
+                        <InputText id="confirmPassword" type="password" class="input input-lg" @bind-Value="registrationDto.ConfirmPassword" placeholder="Confirm your password" />
+                        <ValidationMessage For="@(() => registrationDto.ConfirmPassword)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" class="checkbox" @bind="acceptTerms" />
+                            <span class="text-sm">I accept the Terms of Service and Privacy Policy</span>
+                        </label>
+                    </div>
+
+                    <div class="flex gap-4 mt-8">
+                        <button type="button" class="btn btn-secondary btn-lg flex-1" @onclick="PreviousStep">← Back</button>
+                        <button type="submit" class="btn btn-primary btn-lg flex-1" disabled="@(!acceptTerms)">Continue →</button>
+                    </div>
+                </EditForm>
+            </div>
+        }
+
+        <!-- Step 3: Billing Information -->
+        @if (currentStep == 3)
+        {
+            <div class="card max-w-2xl mx-auto">
+                <div class="form-group">
+                    <label class="label">Billing Address (Optional)</label>
+                    <InputTextArea id="billingAddress" class="input" @bind-Value="registrationDto.BillingAddress"
+                                   placeholder="123 Main St, City, Country" rows="3" />
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Payment Method (Optional for Trial)</label>
+                    <InputText id="paymentMethod" class="input input-lg" @bind-Value="registrationDto.PaymentMethod"
+                               placeholder="Will be collected after trial" disabled />
+                </div>
+
+            <div class="card card-tonal p-6 mt-6 max-w-2xl mx-auto">
+                    <h4 class="text-lg font-semibold mb-4">Your Trial Includes:</h4>
+                    <ul class="space-y-2">
+                        <li class="flex items-center gap-2">
+                            <span class="text-success">✓</span>
+                            <span>Full access to @registrationDto.PlanName plan features</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="text-success">✓</span>
+                            <span>No credit card required</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="text-success">✓</span>
+                            <span>Cancel anytime</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="text-success">✓</span>
+                            <span>Automatic reminder before trial ends</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="flex gap-4 mt-8">
+                    <button type="button" class="btn btn-secondary btn-lg flex-1" @onclick="PreviousStep">← Back</button>
+                    <button type="button" class="btn btn-primary btn-lg flex-1" @onclick="CompleteRegistration" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span>Creating Account...</span>
+                        }
+                        else
+                        {
+                            <span>Create Account →</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        }
+
+        <div class="text-center mt-8">
+            <p class="text-secondary">Already have an account? <a href="/login" class="text-primary font-medium">Sign in</a></p>
+        </div>
+    </div>
+</div>
+
+<LoadingSpinner IsLoading="@isLoading" Message="Creating your account..." />
+
+@code {
+    private RegistrationDto registrationDto = new() { PlanName = "Plus" };
+    private int currentStep = 1;
+    private bool acceptTerms = false;
+    private bool isLoading = false;
+    private string errorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Redirect to dashboard if already authenticated
+        var user = await SessionService.GetCurrentUserAsync();
+        if (user != null)
+        {
+            Navigation.NavigateTo("/dashboard");
+        }
+    }
+
+    private void SelectPlan(string planName)
+    {
+        registrationDto.PlanName = planName;
+        StateHasChanged();
+    }
+
+    private void NextStep()
+    {
+        errorMessage = string.Empty;
+        currentStep++;
+        StateHasChanged();
+    }
+
+    private void PreviousStep()
+    {
+        errorMessage = string.Empty;
+        currentStep--;
+        StateHasChanged();
+    }
+
+    private async Task CompleteRegistration()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var result = await AuthService.RegisterAsync(registrationDto);
+            
+            if (result.Success && result.User != null)
+            {
+                // Auto-login after registration
+                var loginDto = new LoginDto 
+                { 
+                    Email = registrationDto.Email, 
+                    Password = registrationDto.Password 
+                };
+                var loginResult = await AuthService.LoginAsync(loginDto);
+                
+                if (loginResult.Success && !string.IsNullOrEmpty(loginResult.Token))
+                {
+                    await SessionService.SetSessionTokenAsync(loginResult.Token);
+                    Navigation.NavigateTo("/dashboard", true);
+                }
+            }
+            else
+            {
+                errorMessage = result.Message;
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Registration failed: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
+

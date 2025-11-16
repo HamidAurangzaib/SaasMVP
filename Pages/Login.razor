@@ -1,0 +1,157 @@
+@page "/login"
+@using SaasMVP.Models.DTOs
+@using SaasMVP.Services
+@using SaasMVP.Shared
+@inject IAuthenticationService AuthService
+@inject ISessionService SessionService
+@inject NavigationManager Navigation
+
+<PageTitle>Log In - Vesper</PageTitle>
+
+<div class="auth-shell">
+    <div class="auth-shell__background">
+        <span class="auth-shell__orb orb-1"></span>
+        <span class="auth-shell__orb orb-2"></span>
+    </div>
+    <div class="auth-shell__content">
+        <div class="auth-shell__intro">
+            <span class="auth-shell__badge">
+                <span>Secure Access</span>
+            </span>
+            <h1 class="auth-shell__title">Welcome back to Vesper</h1>
+            <p class="auth-shell__subtitle">
+                Sign in to monitor market momentum, collaborate with your team, and keep every commodity purchase on track.
+            </p>
+            <div class="glass-card p-6 space-y-4">
+                <div class="inline-flex items-center gap-3">
+                    <span class="icon-chip">✨</span>
+                    <span class="text-sm text-secondary">Realtime dashboards tailored to your active plan</span>
+                </div>
+                <div class="inline-flex items-center gap-3">
+                    <span class="icon-chip">🔔</span>
+                    <span class="text-sm text-secondary">Intelligent alerts that highlight opportunities and risk</span>
+                </div>
+                <div class="inline-flex items-center gap-3">
+                    <span class="icon-chip">🤝</span>
+                    <span class="text-sm text-secondary">Shared workspaces to align procurement decisions</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-card">
+            <div class="auth-card__header">
+                <a href="/" class="inline-flex items-center gap-2">
+                    <span class="text-2xl">⚡</span>
+                    <span class="text-xl font-bold text-primary">Vesper</span>
+                </a>
+                <h2 class="auth-card__title">Sign in</h2>
+                <p class="auth-card__subtitle">Enter your credentials to continue</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <Alert Message="@errorMessage" Type="Alert.AlertType.Error" />
+            }
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <Alert Message="@successMessage" Type="Alert.AlertType.Success" />
+            }
+
+            <EditForm Model="@loginDto" OnValidSubmit="HandleLogin" class="space-y-6">
+                <DataAnnotationsValidator />
+
+                <div class="form-group">
+                    <label class="label">E-mail</label>
+                    <InputText id="email" type="email" class="input input-lg" @bind-Value="loginDto.Email" placeholder="your@email.com" />
+                    <ValidationMessage For="@(() => loginDto.Email)" />
+                </div>
+
+                <div class="form-group">
+                    <label class="label">Password</label>
+                    <InputText id="password" type="password" class="input input-lg" @bind-Value="loginDto.Password" placeholder="Enter your password" />
+                    <ValidationMessage For="@(() => loginDto.Password)" />
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <a href="/reset-password" class="text-sm text-primary">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-full" disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span>Signing in...</span>
+                    }
+                    else
+                    {
+                        <span>Sign in →</span>
+                    }
+                </button>
+            </EditForm>
+
+            <div class="auth-card__footer">
+                <p>Don't have an account? <a href="/signup">Create one now</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<LoadingSpinner IsLoading="@isLoading" Message="Signing you in..." />
+
+@code {
+    private LoginDto loginDto = new();
+    private bool isLoading = false;
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "message")]
+    public string? Message { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Redirect to dashboard if already authenticated
+        var user = await SessionService.GetCurrentUserAsync();
+        if (user != null)
+        {
+            Navigation.NavigateTo("/dashboard");
+            return;
+        }
+
+        // Display message if provided (e.g., from password reset)
+        if (!string.IsNullOrEmpty(Message))
+        {
+            successMessage = Message;
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+        successMessage = string.Empty;
+
+        try
+        {
+            var result = await AuthService.LoginAsync(loginDto);
+            
+            if (result.Success && !string.IsNullOrEmpty(result.Token))
+            {
+                await SessionService.SetSessionTokenAsync(result.Token);
+                Navigation.NavigateTo("/dashboard", true);
+            }
+            else
+            {
+                errorMessage = result.Message;
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Login failed: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}
+

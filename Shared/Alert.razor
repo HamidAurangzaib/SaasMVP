@@ -1,0 +1,60 @@
+@if (IsVisible)
+{
+    <div class="alert alert-@Type.ToString().ToLower()" role="alert">
+        <div class="alert-content">
+            @if (Type == AlertType.Success)
+            {
+                <span class="alert-icon">✓</span>
+            }
+            else if (Type == AlertType.Error)
+            {
+                <span class="alert-icon">✕</span>
+            }
+            else if (Type == AlertType.Warning)
+            {
+                <span class="alert-icon">⚠</span>
+            }
+            else
+            {
+                <span class="alert-icon">ℹ</span>
+            }
+            <span class="alert-message">@Message</span>
+        </div>
+        @if (Dismissible)
+        {
+            <button class="alert-close" @onclick="Dismiss">&times;</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string Message { get; set; } = string.Empty;
+
+    [Parameter]
+    public AlertType Type { get; set; } = AlertType.Info;
+
+    [Parameter]
+    public bool Dismissible { get; set; } = true;
+
+    [Parameter]
+    public bool IsVisible { get; set; } = true;
+
+    [Parameter]
+    public EventCallback OnDismiss { get; set; }
+
+    private async Task Dismiss()
+    {
+        IsVisible = false;
+        await OnDismiss.InvokeAsync();
+    }
+
+    public enum AlertType
+    {
+        Success,
+        Error,
+        Warning,
+        Info
+    }
+}
+

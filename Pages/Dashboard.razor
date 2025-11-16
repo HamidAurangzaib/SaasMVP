@@ -1,0 +1,421 @@
+@page "/dashboard"
+@using Microsoft.AspNetCore.Authorization
+@using SaasMVP.Models
+@using SaasMVP.Services
+@using SaasMVP.Shared
+@attribute [Authorize]
+@inject ISessionService SessionService
+@inject IAssetService AssetService
+@inject ICoinDataService CoinDataService
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard - Vesper</PageTitle>
+
+@if (currentUser == null)
+{
+    <LoadingSpinner IsLoading="true" Message="Loading dashboard..." />
+}
+else
+{
+    <div class="modern-dashboard">
+        <!-- Market Summary Header -->
+        <div class="market-summary-header">
+            <h2>Market summary ›</h2>
+        </div>
+
+        <!-- Main Grid: Chart + Indices -->
+        <div class="dashboard-main-grid">
+            <!-- Left: S&P 500 Chart Card -->
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <div class="asset-badge">
+                        <span class="badge-icon">500</span>
+                        <div class="badge-info">
+                            <span class="badge-title">S&P 500</span>
+                            <span class="badge-symbol">SPX</span>
+                        </div>
+                    </div>
+                    <div class="asset-price-info">
+                        <div class="price-main">
+                            <span class="price-value">@GetCurrentPrice("SPX").ToString("N2")</span>
+                            <span class="price-currency">USD</span>
+                        </div>
+                        <span class="price-change @(GetPriceChange("SPX").IsPositive ? "positive" : "negative")">
+                            @(GetPriceChange("SPX").ChangePercent > 0 ? "+" : "")@GetPriceChange("SPX").ChangePercent.ToString("F2")%
+                        </span>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <ChartComponent CanvasId="mainChart" 
+                                    ChartType="line" 
+                                    Data="@mainChartData" 
+                                    Options="@mainChartOptions" 
+                                    Height="320px" />
+                </div>
+
+                <div class="chart-timeframes">
+                    @foreach (var range in chartRanges)
+                    {
+                        <button class="timeframe-btn @(selectedTimeframe == range ? "active" : "")" 
+                                @onclick="() => ChangeTimeframe(range)">
+                            @range
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Right: Major Indices -->
+            <div class="indices-panel">
+                <div class="panel-header">
+                    <h3>Major indices</h3>
+                    <a href="#" class="see-all-link">See all major indices ›</a>
+                </div>
+                <div class="indices-list">
+                    @foreach (var index in primaryIndices)
+                    {
+                        <div class="index-item" @onclick="() => NavigateToIndex(index)">
+                            <div class="index-left">
+                                <span class="index-badge @index.BadgeClass">@index.BadgeText</span>
+                                <div class="index-details">
+                                    <span class="index-name">@index.Name</span>
+                                    <span class="index-symbol">@index.Symbol</span>
+                                </div>
+                            </div>
+                            <div class="index-right">
+                                <span class="index-price">@index.Price</span>
+                                <span class="index-change @(index.IsPositive ? "positive" : "negative")">@index.Change</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Market Snapshots with Mini Charts -->
+        <div class="market-snapshots">
+            @foreach (var snapshot in marketSnapshots)
+            {
+                <div class="snapshot-card @(snapshot.IsPositive ? "up" : "down")">
+                    <div class="snapshot-header">
+                        <div class="snapshot-title-group">
+                            <span class="snapshot-icon">@GetSnapshotIcon(snapshot.Symbol)</span>
+                            <span class="snapshot-title">@snapshot.Title</span>
+                        </div>
+                        <span class="snapshot-symbol">@snapshot.Symbol</span>
+                    </div>
+                    <div class="snapshot-values">
+                        <span class="snapshot-value">@snapshot.Value</span>
+                        <span class="snapshot-change @(snapshot.IsPositive ? "positive" : "negative")">@snapshot.Change</span>
+                    </div>
+                    <div class="snapshot-chart">
+                        <ChartComponent CanvasId="@($"snapshot_{snapshot.Symbol}")" 
+                                        ChartType="line" 
+                                        Data="@GetSnapshotChartData(snapshot.Symbol, snapshot.IsPositive)" 
+                                        Options="@sparklineChartOptions" 
+                                        Height="60px" />
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Watchlist Section -->
+        <div class="watchlist-section">
+            <div class="section-header">
+                <div>
+                    <h2>Watchlist</h2>
+                    <p>Track asset performance across your organisation.</p>
+                </div>
+                <div class="search-box">
+                    <input type="text"
+                           class="search-input"
+                           placeholder="Search assets..."
+                           @bind="searchTerm"
+                           @bind:event="oninput"
+                           @onkeyup="HandleSearch" />
+                    <span class="search-icon">🔍</span>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <Alert Message="@errorMessage" Type="Alert.AlertType.Error" />
+            }
+
+            @if (isLoading)
+            {
+                <LoadingSpinner IsLoading="true" Message="Loading assets..." />
+            }
+            else if (filteredAssets.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-icon">📊</div>
+                    <h3>No assets found</h3>
+                    <p>@(string.IsNullOrWhiteSpace(searchTerm) ? "Start by adding your first asset" : "Try a different search term")</p>
+                </div>
+            }
+            else
+            {
+                <div class="assets-grid">
+                    @foreach (var asset in filteredAssets)
+                    {
+                        <AssetCard Asset="@asset" OnClick="@((a) => NavigateToAsset(a.Id))" />
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Stats Summary -->
+        <div class="stats-summary">
+            <div class="stat-card">
+                <div class="stat-label">TOTAL ASSETS</div>
+                <div class="stat-value">@assets.Count</div>
+                <span class="stat-helper">Across all watchlists</span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">YOUR PLAN</div>
+                <div class="stat-value">@currentUser.PlanName</div>
+                <span class="stat-helper">Includes premium dashboards</span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">MEMBER SINCE</div>
+                <div class="stat-value">@currentUser.CreatedAt.ToString("MMM yyyy")</div>
+                <span class="stat-helper">Thanks for staying with us</span>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private User? currentUser;
+    private List<Asset> assets = new();
+    private List<Asset> filteredAssets = new();
+    private string searchTerm = string.Empty;
+    private bool isLoading = true;
+    private string errorMessage = string.Empty;
+    private readonly List<string> chartRanges = new() { "1 day", "5 days", "1 month", "6 months", "Year to date", "1 year", "5 years", "All time" };
+    private string selectedTimeframe = "1 month";
+    private ChartData? mainChartData;
+    private ChartOptions? mainChartOptions;
+    private ChartOptions? sparklineChartOptions;
+
+    private readonly List<IndexSummary> primaryIndices = new()
+    {
+        new("Nasdaq 100", "NDX", "25,479.28", "-1.90%", false, "100", "nasdaq", "Nasdaq"),
+        new("Japan 225", "NI225", "51,497.20", "-1.74%", false, "225", "nikkei", "225"),
+        new("SSE Composite", "000001", "3,960.18", "-0.41%", false, "SSE", "sse", "SSE"),
+        new("FTSE 100", "UKX", "9,714.96", "+0.14%", true, "FT", "ftse", "FTSE"),
+        new("DAX", "DAX", "23,949.11", "-0.76%", false, "DAX", "dax", "DAX"),
+        new("CAC 40", "PX1", "8,067.53", "-0.52%", false, "40", "cac", "CAC")
+    };
+
+    private readonly List<MarketSnapshot> marketSnapshots = new()
+    {
+        new("Crypto market cap", "TOTAL", "3.27T USD", "+2.43%", "/images/mini-chart-up.svg", true),
+        new("US Dollar index", "DXY", "100.227 USD", "+2.43%", "/images/mini-chart-up.svg", true),
+        new("US 10-year yield", "US10Y", "4.085%", "-0.07%", "/images/mini-chart-down.svg", false)
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentUser = await SessionService.GetCurrentUserAsync();
+        
+        if (currentUser == null)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        await LoadAssets();
+        InitializeCharts();
+    }
+
+    private void InitializeCharts()
+    {
+        // Main chart options with gradient fill
+        mainChartOptions = new ChartOptions
+        {
+            Responsive = true,
+            MaintainAspectRatio = false,
+            Plugins = new ChartPlugins
+            {
+                Legend = new ChartLegend { Display = false },
+                Tooltip = new ChartTooltip
+                {
+                    Enabled = true,
+                    Mode = "index"
+                }
+            },
+            Scales = new ChartScales
+            {
+                Y = new ChartAxis
+                {
+                    Display = true,
+                    Grid = new ChartAxisGrid { Color = "rgba(148, 163, 184, 0.1)" }
+                },
+                X = new ChartAxis
+                {
+                    Display = true,
+                    Grid = new ChartAxisGrid { Display = false }
+                }
+            }
+        };
+
+        // Sparkline chart options (minimal)
+        sparklineChartOptions = new ChartOptions
+        {
+            Responsive = true,
+            MaintainAspectRatio = false,
+            Plugins = new ChartPlugins
+            {
+                Legend = new ChartLegend { Display = false },
+                Tooltip = new ChartTooltip { Enabled = false }
+            },
+            Scales = new ChartScales
+            {
+                Y = new ChartAxis { Display = false },
+                X = new ChartAxis { Display = false }
+            }
+        };
+
+        LoadMainChart();
+    }
+
+    private void LoadMainChart()
+    {
+        var days = selectedTimeframe switch
+        {
+            "1 day" => 1,
+            "5 days" => 5,
+            "1 month" => 30,
+            "6 months" => 180,
+            "Year to date" => DateTime.Now.DayOfYear,
+            "1 year" => 365,
+            "5 years" => 1825,
+            "All time" => 365 * 5,
+            _ => 30
+        };
+
+        mainChartData = CoinDataService.GetCoinPriceChartData("SPX", days);
+    }
+
+    private async Task ChangeTimeframe(string timeframe)
+    {
+        selectedTimeframe = timeframe;
+        LoadMainChart();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private ChartData GetSnapshotChartData(string symbol, bool isPositive)
+    {
+        return CoinDataService.GetCoinPriceChartData(symbol, 30);
+    }
+
+    private string GetSnapshotIcon(string symbol)
+    {
+        return symbol switch
+        {
+            "TOTAL" => "💎",
+            "DXY" => "💵",
+            "US10Y" => "🇺🇸",
+            _ => "📊"
+        };
+    }
+
+    private double GetCurrentPrice(string symbol)
+    {
+        var allPrices = CoinDataService.GetCoinPrices();
+        var coin = allPrices.FirstOrDefault(c => c.Symbol == symbol);
+        return coin?.Price ?? 0;
+    }
+
+    private (double ChangePercent, bool IsPositive) GetPriceChange(string symbol)
+    {
+        var allPrices = CoinDataService.GetCoinPrices();
+        var coin = allPrices.FirstOrDefault(c => c.Symbol == symbol);
+        if (coin != null)
+        {
+            return (coin.ChangePercent, coin.IsPositive);
+        }
+        return (0, false);
+    }
+
+    private async Task LoadAssets()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            assets = await AssetService.GetUserAssetsAsync(currentUser!.Id);
+            filteredAssets = assets;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to load assets: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void HandleSearch()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredAssets = assets;
+        }
+        else
+        {
+            filteredAssets = assets.Where(a => 
+                a.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                (a.Description != null && a.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            ).ToList();
+        }
+        StateHasChanged();
+    }
+
+    private void NavigateToAsset(int assetId)
+    {
+        if (assetId > 0)
+        {
+            Navigation.NavigateTo($"/asset/{assetId}");
+        }
+    }
+
+    private void NavigateToIndex(IndexSummary index)
+    {
+        // Create a temporary asset ID based on the symbol
+        // In production, you might want to store these in the database
+        var symbolToIdMap = new Dictionary<string, int>
+        {
+            { "NDX", 100 },     // Nasdaq 100
+            { "NI225", 225 },   // Japan 225
+            { "000001", 1 },    // SSE Composite
+            { "UKX", 101 },     // FTSE 100
+            { "DAX", 102 },     // DAX
+            { "PX1", 40 }       // CAC 40
+        };
+
+        // Try to find matching asset first
+        var match = assets.FirstOrDefault(a => a.Name.Contains(index.MatchKey, StringComparison.OrdinalIgnoreCase));
+        if (match != null)
+        {
+            NavigateToAsset(match.Id);
+        }
+        else if (symbolToIdMap.ContainsKey(index.Symbol))
+        {
+            // Navigate using symbol-based ID as fallback
+            Navigation.NavigateTo($"/asset/{symbolToIdMap[index.Symbol]}?symbol={index.Symbol}");
+        }
+        else
+        {
+            // Create a dynamic route based on symbol
+            Navigation.NavigateTo($"/asset/0?symbol={index.Symbol}&name={Uri.EscapeDataString(index.Name)}");
+        }
+    }
+
+    private record IndexSummary(string Name, string Symbol, string Price, string Change, bool IsPositive, string BadgeText, string BadgeClass, string MatchKey);
+    private record MarketSnapshot(string Title, string Symbol, string Value, string Change, string ChartImage, bool IsPositive);
+}
